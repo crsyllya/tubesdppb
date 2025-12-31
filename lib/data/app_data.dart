@@ -1,0 +1,58 @@
+import '../models/event.dart';
+
+List<EventModel> eventList = [
+  EventModel(
+    id: 1,
+    title: "Electric Pulse Festival",
+    date: "2026-03-20",
+    location: "Jakarta International Expo",
+    price: "Rp450.000",
+    image: "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?w=800&h=600&fit=crop",
+    description: 'Festival musik elektronik terbesar tahun ini menghadirkan DJ internasional dan visual spektakuler yang memukau. Rasakan dentuman bass yang menggelegar dan efek visual 3D yang akan membuat malam Anda tak terlupakan. Tersedia area VIP dengan fasilitas eksklusif dan meet & greet dengan para DJ ternama.',
+  ),
+  EventModel(
+    id:  2,
+    title: "Indie Wave Concert",
+    date: "2026-01-06",
+    location: "Senayan Park",
+    price: "Rp250.000",
+    image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&h=600&fit=crop",
+    description: 'Konser indie dengan lineup band-band terbaik dari seluruh Indonesia yang siap menghibur Anda. Suasana santai di bawah bintang-bintang dengan food truck dan bazaar merchandise eksklusif. Nikmati musik berkualitas dalam suasana yang hangat dan akrab bersama komunitas musik indie tanah air.',
+  ),
+  EventModel(
+    id: 3,
+    title: "Rock The Stage",
+    date: "2026-06-10",
+    location: "Gelora Bung Karno",
+    price: "Rp600.000",
+    image: "https://images.unsplash.com/photo-1499364615650-ec38552f4f34?w=800&h=600&fit=crop",
+    description: 'Malam penuh guncangan rock dan metal yang akan mengguncang seluruh stadion! Band legendaris dari dalam dan luar negeri akan menghancurkan panggung dengan performa terbaik mereka. Dilengkapi dengan sistem sound berkelas dunia dan efek pyrotechnic yang spektakuler. Bersiaplah untuk headbanging sepanjang malam!',
+  ),
+  EventModel(
+    id: 4,
+    title: "Summer Pop Festival",
+    date: "2026-08-24",
+    location: "Pantai Ancol",
+    price: "Rp350.000",
+    image: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&h=600&fit=crop",
+    description: 'Festival pop musim panas dengan artis-artis hits yang akan menemani hari Anda! Nikmati musik pop terbaik sambil menikmati sunset cantik di tepi pantai. Ada zona instagram-able, games interaktif, dan doorprize menarik. Cocok untuk dinikmati bersama keluarga dan teman-teman dalam suasana pantai yang menyegarkan.',
+  ),
+  EventModel(
+    id: 5,
+    title: "Jazz Under The Stars",
+    date: "2026-01-14",
+    location: "Taman Ismail Marzuki",
+    price: "Rp300.000",
+    image: "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=800&h=600&fit=crop",
+    description: 'Malam jazz yang intimate dan romantis dengan musisi jazz ternama dari berbagai negara. Suasana elegan di bawah taburan bintang dengan tata panggung yang artistik. Tersedia paket dinner dengan menu fine dining dan wine selection. Sempurna untuk date night atau quality time bersama orang tersayang dalam alunan musik jazz yang menenangkan.',
+  ),
+  EventModel(
+    id: 6,
+    title: "Acoustic Sunset Session",
+    date: "2026-07-14",
+    location: "Rooftop Menteng",
+    price: "Rp200.000",
+    image: "https://images.unsplash.com/photo-1506157786151-b8491531f063?w=800&h=600&fit=crop",
+    description: 'Sesi akustik eksklusif dengan pemandangan sunset kota yang menakjubkan dari rooftop premium. Rasakan kehangatan musik unplugged dari musisi-musisi favorit dalam jarak dekat. Kapasitas terbatas untuk pengalaman yang lebih personal dan intimate. Termasuk welcome drink dan light snacks. Moment sempurna untuk menutup akhir pekan dengan musik yang menyentuh hati.',
+  ),
+];
