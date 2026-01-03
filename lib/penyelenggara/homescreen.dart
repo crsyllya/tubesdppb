@@ -1,26 +1,10 @@
 import 'package:flutter/material.dart';
+import '../service/api.dart';
+import '../models/event.dart'; 
 import 'create.dart';
 import 'detail.dart';
 
-// Warna Utama
 const Color kPrimaryColor = Color(0xFF0A2A6B);
-
-// Model Data Event
-class EventModel {
-  final String id;
-  final String title;
-  final String date;
-  final String location;
-  final int participantCount;
-
-  EventModel({
-    required this.id,
-    required this.title,
-    required this.date,
-    required this.location,
-    required this.participantCount,
-  });
-}
 
 class OrganizerHomeScreen extends StatefulWidget {
   const OrganizerHomeScreen({super.key});
@@ -30,11 +14,8 @@ class OrganizerHomeScreen extends StatefulWidget {
 }
 
 class _OrganizerHomeScreenState extends State<OrganizerHomeScreen> {
-  // Database Event (Simulasi)
   List<EventModel> _allEvents = [];
-  // Data yang Tampil (Hasil Filter/Search)
   List<EventModel> _filteredEvents = [];
-  
   bool _isLoading = true;
   final TextEditingController _searchController = TextEditingController();
 
@@ -51,7 +32,7 @@ class _OrganizerHomeScreenState extends State<OrganizerHomeScreen> {
     super.dispose();
   }
 
-  // Logika Pencarian
+  // Fungsi Filter Search
   void _runFilter() {
     String query = _searchController.text.toLowerCase();
     setState(() {
@@ -66,34 +47,55 @@ class _OrganizerHomeScreenState extends State<OrganizerHomeScreen> {
     });
   }
 
-  // Simulasi Ambil Data dari Server
+  // 🔥 GET REQUEST: Ambil data dari Server
   Future<void> _fetchEvents() async {
-    await Future.delayed(const Duration(seconds: 2));
-    setState(() {
-      _allEvents = [
-        EventModel(id: '1', title: 'Summer Music Festival 2026', date: '24 Aug 2026', location: 'Jakarta Convention Center', participantCount: 2500),
-        EventModel(id: '2', title: 'Workshop Flutter Pemula', date: '10 Sep 2026', location: 'Online via Zoom', participantCount: 50),
-        EventModel(id: '3', title: 'Food Truck Fiesta', date: '05 Oct 2026', location: 'Parkir Timur Senayan', participantCount: 1200),
-      ];
-      _filteredEvents = List.from(_allEvents);
-      _isLoading = false;
-    });
+    if (!mounted) return;
+    setState(() => _isLoading = true);
+    
+    try {
+      final events = await ApiService.fetchEvents();
+      if (mounted) {
+        setState(() {
+          _allEvents = events;
+          _filteredEvents = List.from(_allEvents);
+          _isLoading = false;
+        });
+        // Debugging: Cek apakah data masuk
+        print("Data Berhasil Dimuat: ${_allEvents.length} event");
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        print("Error di HomeScreen: $e");
+      }
+    }
   }
 
-  // Simulasi Hapus Data
+  // 🔥 DELETE REQUEST: Hapus data di Server
   Future<void> _deleteEvent(EventModel event) async {
-    // Loading Dialog
-    showDialog(context: context, barrierDismissible: false, builder: (context) => const Center(child: CircularProgressIndicator(color: kPrimaryColor)));
+    showDialog(
+      context: context, 
+      barrierDismissible: false, 
+      builder: (context) => const Center(child: CircularProgressIndicator(color: kPrimaryColor))
+    );
     
-    await Future.delayed(const Duration(milliseconds: 1500));
+    bool success = await ApiService.deleteEvent(event.id);
 
-    setState(() {
-      _allEvents.removeWhere((e) => e.id == event.id);
-      _runFilter(); // Refresh Tampilan
-    });
+    if (mounted) Navigator.pop(context); 
 
-    if (mounted) Navigator.pop(context); // Tutup Loading
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Event "${event.title}" dihapus'), backgroundColor: Colors.red));
+    if (success) {
+      setState(() {
+        _allEvents.removeWhere((e) => e.id == event.id);
+        _runFilter();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Event "${event.title}" berhasil dihapus'), backgroundColor: Colors.green)
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal menghapus event dari server'), backgroundColor: Colors.red)
+      );
+    }
   }
 
   @override
@@ -103,7 +105,7 @@ class _OrganizerHomeScreenState extends State<OrganizerHomeScreen> {
       appBar: AppBar(
         title: const Text('Dashboard Organizer', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         backgroundColor: kPrimaryColor,
-        centerTitle: true,
+        iconTheme: const IconThemeData(color: Colors.white),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(70),
           child: Padding(
@@ -125,38 +127,46 @@ class _OrganizerHomeScreenState extends State<OrganizerHomeScreen> {
       body: _isLoading 
           ? const Center(child: CircularProgressIndicator(color: kPrimaryColor))
           : _filteredEvents.isEmpty
-              ? Center(child: Text('Tidak ada event ditemukan.', style: TextStyle(color: Colors.grey[600])))
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _filteredEvents.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 16),
-                  itemBuilder: (context, index) => _buildEventCard(_filteredEvents[index]),
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.event_busy, size: 64, color: Colors.grey[400]),
+                      const SizedBox(height: 16),
+                      Text('Tidak ada event ditemukan.', style: TextStyle(color: Colors.grey[600])),
+                      TextButton(onPressed: _fetchEvents, child: const Text("Refresh")),
+                    ],
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _fetchEvents,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _filteredEvents.length,
+                    separatorBuilder: (context, index) => const SizedBox(height: 16),
+                    itemBuilder: (context, index) => _buildEventCard(_filteredEvents[index]),
+                  ),
                 ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: kPrimaryColor,
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text('Buat Event', style: TextStyle(color: Colors.white)),
         onPressed: () async {
-          // Tunggu Data Balik dari Halaman Tambah
-          final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => const AddEditEventScreen()));
-          
-          if (result != null && result is EventModel) {
-            setState(() {
-              _allEvents.add(result);
-              _runFilter();
-            });
-          }
+          final result = await Navigator.push(
+            context, 
+            MaterialPageRoute(builder: (context) => const AddEditEventScreen())
+          );
+          if (result == true) _fetchEvents();
         },
       ),
     );
   }
 
-  // --- WIDGET KARTU EVENT (SUDAH DIPERBAIKI BIAR GAK OVERFLOW) ---
   Widget _buildEventCard(EventModel event) {
-    // Pisahkan Tanggal ("24 Aug 2026")
+    // Logika parsing tanggal agar tidak crash jika format berbeda
     List<String> dateParts = event.date.split(' ');
     String day = dateParts.isNotEmpty ? dateParts[0] : '?';
-    String month = dateParts.length > 1 ? dateParts[1] : 'DATE';
+    String month = dateParts.length > 1 ? dateParts[1] : 'EVENT';
 
     return Container(
       decoration: BoxDecoration(
@@ -168,15 +178,17 @@ class _OrganizerHomeScreenState extends State<OrganizerHomeScreen> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => OrganizerEventDetailScreen(event: event))),
+          onTap: () => Navigator.push(
+            context, 
+            MaterialPageRoute(builder: (context) => OrganizerEventDetailScreen(event: event))
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. KOTAK TANGGAL
+                // Kalender Mini
                 Container(
-                  width: 50,
+                  width: 55,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(color: kPrimaryColor.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
                   child: Column(
@@ -187,18 +199,12 @@ class _OrganizerHomeScreenState extends State<OrganizerHomeScreen> {
                   ),
                 ),
                 const SizedBox(width: 16),
-                
-                // 2. INFO EVENT
+                // Informasi Event
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        event.title, 
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kPrimaryColor),
-                        maxLines: 2, 
-                        overflow: TextOverflow.ellipsis
-                      ),
+                      Text(event.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kPrimaryColor), maxLines: 2, overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 6),
                       Row(
                         children: [
@@ -207,32 +213,15 @@ class _OrganizerHomeScreenState extends State<OrganizerHomeScreen> {
                           Expanded(child: Text(event.location, style: TextStyle(color: Colors.grey[600], fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis)),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(color: Colors.orange[50], borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.orange[100]!)),
-                        child: Text('${event.participantCount} Peserta', style: TextStyle(fontSize: 11, color: Colors.orange[800], fontWeight: FontWeight.w600)),
-                      ),
                     ],
                   ),
                 ),
-
-                // 3. MENU OPSI
+                // Tombol Aksi (Edit/Delete)
                 PopupMenuButton<String>(
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
                   onSelected: (value) async {
                     if (value == 'edit') {
                       final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => AddEditEventScreen(eventToEdit: event)));
-                      if (result != null && result is EventModel) {
-                        setState(() {
-                          final index = _allEvents.indexWhere((e) => e.id == event.id);
-                          if (index != -1) {
-                            _allEvents[index] = result;
-                            _runFilter();
-                          }
-                        });
-                      }
+                      if (result == true) _fetchEvents();
                     } else if (value == 'delete') {
                       _showDeleteConfirmation(event);
                     }

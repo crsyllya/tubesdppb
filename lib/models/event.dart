@@ -66,15 +66,20 @@ class EventModel {
   // Factory constructor dari Map (dari JSON/database)
   factory EventModel.fromMap(Map<String, dynamic> map) {
     return EventModel(
-      id: map['id'] as int,
-      title: map['title'] as String,
-      date: map['date'] as String,
-      image: map['image'] as String,
-      description: map['description'] as String,
-      price: map['price'] as String,
-      location: map['location'] as String,
-      participantCount: map['participantCount'] as int? ?? 0,
-      isVerified: map['isVerified'] as bool? ?? false,
+      // Menggunakan toString() dan parse agar aman jika tipe data dari JSON berbeda
+      id: map['id'] is int ? map['id'] : int.tryParse(map['id'].toString()) ?? 0,
+      title: map['title']?.toString() ?? '',
+      date: map['date']?.toString() ?? '',
+      image: map['image']?.toString() ?? '',
+      description: map['description']?.toString() ?? '',
+      price: map['price']?.toString() ?? '',
+      location: map['location']?.toString() ?? '',
+      // Pastikan nama key 'participantCount' sama dengan di Laravel (biasanya participant_count)
+      participantCount: map['participantCount'] is int 
+          ? map['participantCount'] 
+          : int.tryParse(map['participantCount'].toString()) ?? 0,
+      // Handle jika Laravel mengirim 1/0 atau true/false
+      isVerified: map['isVerified'] == 1 || map['isVerified'] == true,
     );
   }
 
@@ -96,9 +101,8 @@ class EventModel {
   }
 
   // Factory constructor dari JSON
-  factory EventModel.fromJson(String json) {
-    final map = jsonDecode(json) as Map<String, dynamic>;
-    return EventModel.fromMap(map);
+  factory EventModel.fromJson(Map<String, dynamic> json) {
+    return EventModel.fromMap(json);
   }
 
   @override

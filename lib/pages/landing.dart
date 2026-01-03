@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../auth/login.dart';
-import '../auth/signup.dart';
+import '../auth/signUp.dart';
 
 class LandingPage extends StatefulWidget {
   const LandingPage({super.key});

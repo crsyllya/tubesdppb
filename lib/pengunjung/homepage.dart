@@ -6,10 +6,13 @@ import '../service/api.dart';
 import 'detail.dart';
 import 'riwayat.dart';
 import 'wishlist.dart';
+import '../auth/login.dart'; 
 
 const kPrimaryColor = Color(0xFF0A2A6B);
 
 class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -21,11 +24,11 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    // 🔥 HTTP GET REQUEST - Fetch events saat app start
+    // 🔥 Memanggil data dari API saat halaman pertama kali dibuka
     loadEventsFromApi();
   }
 
-  // 🔥 HTTP REQUEST #1: GET Events
+  // 🔥 FUNGSI HTTP GET: Mengambil data event dari Server
   Future<void> loadEventsFromApi() async {
     setState(() {
       isLoading = true;
@@ -39,21 +42,55 @@ class _HomePageState extends State<HomePage> {
         isLoading = false;
       });
 
-      // Jika API mengembalikan data, kita bisa update eventList
-      // Tapi karena pakai dummy API, kita tetap pakai data local
       if (events.isEmpty) {
-        print('📌 Using local event data (API returned empty)');
+        print('📌 Menggunakan data lokal karena API kosong atau server belum siap');
       }
     } catch (e) {
       setState(() {
         isLoading = false;
         hasLoadedFromApi = true;
       });
-      print('❌ Failed to load from API: $e');
+      print('❌ Gagal memuat dari API: $e');
     }
   }
 
-  // MENU ITEM
+  // 🔥 FUNGSI DIALOG: Syarat tugas penggunaan Dialog/Pop-up
+  void _showLogoutDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false, // User harus pilih salah satu tombol
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          title: const Text("Konfirmasi Keluar"),
+          content: const Text("Apakah kamu yakin ingin keluar dari aplikasi?"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context), 
+              child: const Text("Batal", style: TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () {
+                // Menuju halaman login dan menghapus semua tumpukan halaman sebelumnya
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (context) => LoginPage()), 
+                  (route) => false,
+                );
+              },
+              child: const Text("Keluar", style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // WIDGET HELPER: Untuk item di menu Sidebar
   Widget _menuItem({
     required IconData icon,
     required String text,
@@ -73,13 +110,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // FUNGSI UNTUK MEMBELI TIKET
+  // FUNGSI: Logika beli tiket (Menggunakan Snackbar)
   void _buyTicket(event) {
     if (riwayatPembelian.any((e) => e.title == event.title)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Tiket ${event.title} sudah dibeli sebelumnya!'),
-          duration: const Duration(seconds: 2),
+          content: Text('Tiket ${event.title} sudah ada di riwayat!'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -90,36 +126,26 @@ class _HomePageState extends State<HomePage> {
       riwayatPembelian.insert(0, event);
     });
 
-    print('DEBUG: Tiket berhasil ditambahkan! Total: ${riwayatPembelian.length}'); // Debug
-
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('✅ Tiket ${event.title} berhasil dibeli!'),
-        duration: const Duration(seconds: 2),
         backgroundColor: Colors.green,
         action: SnackBarAction(
           label: 'Lihat',
           textColor: Colors.white,
           onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const RiwayatPembelianPage()),
-            );
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const RiwayatPembelianPage()));
           },
         ),
       ),
     );
   }
 
-  // FUNGSI UNTUK MENAMBAHKAN KE WISHLIST
+  // FUNGSI: Tambah ke wishlist
   void _addToWishlist(event) {
     if (wishlist.any((e) => e.title == event.title)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${event.title} sudah ada di Wishlist!'),
-          duration: const Duration(seconds: 2),
-          backgroundColor: Colors.orange,
-        ),
+        SnackBar(content: Text('${event.title} sudah di Wishlist!'), backgroundColor: Colors.orange),
       );
       return;
     }
@@ -129,21 +155,7 @@ class _HomePageState extends State<HomePage> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('❤️ ${event.title} ditambahkan ke Wishlist!'),
-        duration: const Duration(seconds: 2),
-        backgroundColor: Colors.red,
-        action: SnackBarAction(
-          label: 'Lihat',
-          textColor: Colors.white,
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const WishlistPage()),
-            );
-          },
-        ),
-      ),
+      SnackBar(content: Text('❤️ ${event.title} ditambah ke Wishlist!'), backgroundColor: Colors.red),
     );
   }
 
@@ -153,12 +165,10 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         backgroundColor: kPrimaryColor,
+        elevation: 0,
         title: const Text(
           "Eventeast",
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         iconTheme: const IconThemeData(color: Colors.white),
         actions: [
@@ -166,28 +176,21 @@ class _HomePageState extends State<HomePage> {
             const Padding(
               padding: EdgeInsets.all(16.0),
               child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
+                width: 20, height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
               ),
             ),
         ],
       ),
 
-      // SIDEBAR
+      // SIDEBAR (DRAWER)
       drawer: ClipRRect(
-        borderRadius: const BorderRadius.only(
-          topRight: Radius.circular(25),
-          bottomRight: Radius.circular(25),
-        ),
+        borderRadius: const BorderRadius.only(topRight: Radius.circular(25), bottomRight: Radius.circular(25)),
         child: Drawer(
           backgroundColor: kPrimaryColor,
           child: Column(
             children: [
-              // HEADER
+              // HEADER SIDEBAR
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 40),
@@ -199,26 +202,13 @@ class _HomePageState extends State<HomePage> {
                       child: Icon(Icons.event, size: 40, color: kPrimaryColor),
                     ),
                     SizedBox(height: 12),
-                    Text(
-                      "EventEast",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      "Temukan Event Favoritmu",
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
-                      ),
-                    ),
+                    Text("EventEast", style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                    Text("Temukan Event Favoritmu", style: TextStyle(color: Colors.white70, fontSize: 13)),
                   ],
                 ),
               ),
 
-              // MENU LIST
+              // LIST MENU
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.zero,
@@ -233,11 +223,7 @@ class _HomePageState extends State<HomePage> {
                       text: "Riwayat Tiket",
                       onTap: () {
                         Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const RiwayatPembelianPage()),
-                        );
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => const RiwayatPembelianPage()));
                       },
                     ),
                     _menuItem(
@@ -245,10 +231,7 @@ class _HomePageState extends State<HomePage> {
                       text: "Wishlist",
                       onTap: () {
                         Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const WishlistPage()),
-                        );
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => const WishlistPage()));
                       },
                     ),
                     const SizedBox(height: 10),
@@ -256,7 +239,10 @@ class _HomePageState extends State<HomePage> {
                     _menuItem(
                       icon: Icons.logout,
                       text: "Keluar",
-                      onTap: () => Navigator.pop(context),
+                      onTap: () {
+                        Navigator.pop(context); // Tutup Sidebar
+                        _showLogoutDialog();    // Tampilkan Dialog
+                      },
                     ),
                   ],
                 ),
@@ -266,7 +252,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
 
-      // GRID EVENT
+      // BODY (GRID VIEW) - Syarat tugas List/Grid
       body: Padding(
         padding: const EdgeInsets.all(12),
         child: GridView.builder(
@@ -282,12 +268,7 @@ class _HomePageState extends State<HomePage> {
             return EventCard(
               event: event,
               onViewDetail: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => EventDetailPage(event: event),
-                  ),
-                );
+                Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailPage(event: event)));
               },
               onBuyTicket: () => _buyTicket(event),
               onAddWishlist: () => _addToWishlist(event),
